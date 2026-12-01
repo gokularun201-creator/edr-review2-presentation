@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Light Weight Cross Platform EDR for Linux and Windows — Review 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #070b14;
+  --bg-grad: radial-gradient(circle at 15% 15%, #132242 0%, #070b14 65%);
+  --surface: #0f172a;
+  --surface-2: #16223b;
+  --surface-glass: rgba(15, 23, 42, 0.82);
+  --border: #233554;
+  --ink: #e2e8f0;
+  --ink-bright: #ffffff;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-2: #818cf8;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --green: #34d399;
+  --green-soft: rgba(52, 211, 153, 0.14);
+  --amber: #fbbf24;
+  --amber-soft: rgba(251, 191, 36, 0.14);
+  --rose: #fb7185;
+  --rose-soft: rgba(251, 113, 133, 0.14);
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --radius: 14px;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f1f5f9;
+  --bg-grad: radial-gradient(circle at 15% 15%, #dbeafe 0%, #f1f5f9 65%);
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-glass: rgba(255, 255, 255, 0.9);
+  --border: #cbd5e1;
+  --ink: #1e293b;
+  --ink-bright: #0f172a;
+  --muted: #475569;
+  --accent: #0284c7;
+  --accent-2: #4f46e5;
+  --accent-soft: rgba(2, 132, 199, 0.1);
+  --green: #059669;
+  --green-soft: rgba(5, 150, 105, 0.1);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.1);
+  --rose: #e11d48;
+  --rose-soft: rgba(225, 29, 72, 0.1);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  background-image: var(--bg-grad);
+  color: var(--ink);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Top Bar */
+.topbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  z-index: 50;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--ink-bright);
+  letter-spacing: -0.01em;
+}
+
+.brand-badge {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #07111f;
+  border-color: var(--accent);
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
+  color: #07111f;
+}
+
+/* Progress bar */
+.progress-track {
+  position: fixed;
+  top: 56px; left: 0; right: 0;
+  height: 3px;
+  background: var(--border);
+  z-index: 49;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 0.25s ease;
+}
+
+/* Deck Stage */
+.stage {
+  position: fixed;
+  top: 59px;
+  bottom: 58px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 24px;
+  overflow: hidden;
+}
+
+.slide {
+  display: none;
+  width: 100%;
+  max-width: 1180px;
+  max-height: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 32px 38px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  overflow-y: auto;
+  animation: fadeIn 0.22s ease;
+}
+
+.slide.active {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.slide-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+
+.slide-title {
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--ink-bright);
+  letter-spacing: -0.02em;
+}
+
+.slide-num {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 3px 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.lead {
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+/* Grids & Cards */
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+.card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card h3 {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--ink-bright);
+}
+
+.card p, .card li {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.card ul {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tag {
+  display: inline-block;
+  width: fit-content;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tag-green { background: var(--green-soft); color: var(--green); }
+.tag-amber { background: var(--amber-soft); color: var(--amber); }
+.tag-rose { background: var(--rose-soft); color: var(--rose); }
+
+.banner-note {
+  background: var(--accent-soft);
+  border-left: 4px solid var(--accent);
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+/* Title Slide */
+.title-slide {
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 40px;
+}
+
+.uni-banner {
+  max-width: 560px;
+  width: 100%;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 8px 14px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+}
+
+.dept-label {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+.main-title {
+  font-size: 2.15rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ink-bright);
+  max-width: 820px;
+}
+
+.review-pill {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  color: #06101f;
+  font-weight: 800;
+  font-size: 0.95rem;
+  padding: 7px 20px;
+  border-radius: 999px;
+}
+
+.people-grid {
+  width: 100%;
+  max-width: 760px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 6px;
+  text-align: left;
+}
+
+/* Numbered rows */
+.num-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+.num-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Tables */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+}
+
+th, td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  line-height: 1.4;
+}
+
+th {
+  background: var(--surface-2);
+  color: var(--ink-bright);
+  font-weight: 700;
+}
+
+tr:last-child td { border-bottom: none; }
+
+/* Architecture Diagram */
+.arch-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.35fr 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.arch-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  justify-content: center;
+}
+
+.arch-core {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.arch-core-title {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: center;
+}
+
+/* UML / Sequence Diagrams */
+.seq-table {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.seq-actor {
+  background: var(--surface-2);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 8px 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-bright);
+}
+
+.seq-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.seq-msg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 0.86rem;
+}
+
+.seq-msg.dashed {
+  border-style: dashed;
+  border-color: var(--amber);
+}
+
+/* Bottom Navigation */
+.bottombar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+  z-index: 50;
+}
+
+.nav-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.counter {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  color: var(--muted);
+  min-width: 72px;
+  text-align: center;
+}
+
+.hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* Overview Modal */
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.82);
+  backdrop-filter: blur(8px);
+  z-index: 100;
+  padding: 28px;
+  overflow-y: auto;
+}
+
+.modal.open { display: block; }
+
+.modal-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.thumb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.thumb {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.thumb:hover, .thumb.current {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.thumb-num {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.thumb-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink-bright);
+}
+
+@media (max-width: 900px) {
+  .grid-2, .grid-3, .grid-4, .people-grid, .arch-grid {
+    grid-template-columns: 1fr;
+  }
+  .slide { padding: 20px 18px; }
+  .main-title { font-size: 1.5rem; }
+  .slide-title { font-size: 1.3rem; }
+  .hint { display: none; }
+}
+
+@media print {
+  .topbar, .bottombar, .progress-track, .modal { display: none !important; }
+  .stage { position: static; padding: 0; overflow: visible; }
+  .slide {
+    display: flex !important;
+    flex-direction: column;
+    gap: 14px;
+    page-break-after: always;
+    box-shadow: none;
+    max-height: none;
+    margin-bottom: 20px;
+  }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-badge">REVIEW 2</span>
+    <span>Cross-Platform EDR (Linux &amp; Windows)</span>
+  </div>
+  <div class="controls">
+    <button class="btn" id="gridBtn" title="Slide Overview (G)">Grid</button>
+    <button class="btn" id="themeBtn" title="Toggle Theme (T)">Theme</button>
+    <button class="btn" id="printBtn" title="Print / Save PDF">Print / PDF</button>
+    <a class="btn btn-primary" href="assets/EDR_Project_Review2.pptx" download>Download PPTX</a>
+  </div>
+</header>
+
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+<main class="stage" id="stage">
+
+  <!-- SLIDE 1 -->
+  <section class="slide title-slide active" data-title="Title Slide">
+    <img class="uni-banner" src="assets/slide1_img1.jpg" alt="Dr. M.G.R. Educational and Research Institute">
+    <div class="dept-label">Department of Information Technology</div>
+    <h1 class="main-title">LIGHT WEIGHT CROSS PLATFORM EDR FOR LINUX AND WINDOWS</h1>
+    <div class="review-pill">Final Year Project - Review 2</div>
+    <div class="people-grid">
+      <div class="card">
+        <span class="tag">GUIDE</span>
+        <h3>Mr. N. Jeysankar</h3>
+        <p>M. Tech, Assistant Professor</p>
+      </div>
+      <div class="card">
+        <span class="tag tag-green">TEAM MEMBERS</span>
+        <h3>Aaditya Baitha — 231121101137</h3>
+        <h3>Gokul .R — 231121101164</h3>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2 -->
+  <section class="slide" data-title="Review 2 Roadmap">
+    <div class="slide-header">
+      <h2 class="slide-title">Review 2 Roadmap</h2>
+      <span class="slide-num">02 / 18</span>
+    </div>
+    <div class="grid-2">
+      <div class="num-row"><div class="num-badge">1</div><div><h3>First review recap</h3><p class="lead">Objective to draft paper (slides 3-9)</p></div></div>
+      <div class="num-row"><div class="num-badge">2</div><div><h3>Requirement analysis</h3><p class="lead">Existing system vs proposed system (slide 10)</p></div></div>
+      <div class="num-row"><div class="num-badge">3</div><div><h3>Feasibility study</h3><p class="lead">Technical, economic, operational, schedule (slide 11)</p></div></div>
+      <div class="num-row"><div class="num-badge">4</div><div><h3>SDG goals</h3><p class="lead">UN goals this project supports (slide 12)</p></div></div>
+      <div class="num-row"><div class="num-badge">5</div><div><h3>Subjects learnt</h3><p class="lead">Course subjects used in the project (slide 13)</p></div></div>
+      <div class="num-row"><div class="num-badge">6</div><div><h3>Design</h3><p class="lead">Architecture (slide 6) and UML diagrams (slides 14-16)</p></div></div>
+      <div class="num-row"><div class="num-badge">7</div><div><h3>Methodology and modules</h3><p class="lead">How we build it and its parts (slides 17-18)</p></div></div>
+      <div class="num-row"><div class="num-badge">+</div><div><h3>Documents to submit</h3><p class="lead">Signed ISO form and logbook, handed in separately</p></div></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3 -->
+  <section class="slide" data-title="Objective of the Project">
+    <div class="slide-header">
+      <h2 class="slide-title">Objective of the Project</h2>
+      <span class="slide-num">03 / 18</span>
+    </div>
+    <p class="lead">Build an open-source, lightweight EDR agent that detects and responds to attacks on both Linux and Windows using one shared Rust core.</p>
+    <div class="grid-2">
+      <div class="card">
+        <span class="tag">1. OBSERVE</span>
+        <h3>Low-Overhead Telemetry</h3>
+        <p>Capture process, network, file, registry and privilege events with eBPF (Linux) and ETW (Windows) at under 5% CPU overhead.</p>
+      </div>
+      <div class="card">
+        <span class="tag tag-amber">2. DETECT</span>
+        <h3>MITRE ATT&amp;CK Mapped Rules</h3>
+        <p>At least 12 Linux and 8 Windows detections, each mapped to a MITRE ATT&amp;CK technique ID.</p>
+      </div>
+      <div class="card">
+        <span class="tag tag-rose">3. RESPOND</span>
+        <h3>Guarded Automated Actions</h3>
+        <p>Guarded actions: kill, quarantine, isolate. Monitor mode by default, with a circuit breaker against bad rules.</p>
+      </div>
+      <div class="card">
+        <span class="tag tag-green">4. PROVE</span>
+        <h3>Measurable Validation</h3>
+        <p>Measure detection rate, false positives, overhead and response time on both platforms, with at least 80% shared code.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4 -->
+  <section class="slide" data-title="Motivation">
+    <div class="slide-header">
+      <h2 class="slide-title">Motivation</h2>
+      <span class="slide-num">04 / 18</span>
+    </div>
+    <div class="num-row"><div class="num-badge">1</div><div><h3>Endpoints are where attacks run</h3><p class="lead">Malware must start processes, touch files and open connections on a host, so OS-level visibility shows an attack as it happens.</p></div></div>
+    <div class="num-row"><div class="num-badge">2</div><div><h3>Attackers abuse built-in tools</h3><p class="lead">PowerShell, certutil, cron and curl look legitimate, so behavior and process lineage matter more than file signatures.</p></div></div>
+    <div class="num-row"><div class="num-badge">3</div><div><h3>Mature tools are closed or single-platform</h3><p class="lead">Commercial EDR is costly and opaque, and open tools usually cover only one operating system.</p></div></div>
+    <div class="num-row"><div class="num-badge">4</div><div><h3>A chance to learn how detection really works</h3><p class="lead">Building sensors, a process tree, rules and safe response teaches OS internals, Rust and detection engineering.</p></div></div>
+  </section>
+
+  <!-- SLIDE 5 -->
+  <section class="slide" data-title="Problem Statement">
+    <div class="slide-header">
+      <h2 class="slide-title">Problem Statement</h2>
+      <span class="slide-num">05 / 18</span>
+    </div>
+    <div class="banner-note">
+      Learners and small organizations lack a lightweight, transparent endpoint agent that applies the same behavior-based detection logic on Linux and Windows and can respond safely. Existing tools cover one platform, only sense, or need heavy infrastructure.
+    </div>
+    <h3 style="margin-top: 6px; color: var(--ink-bright);">Gaps in existing approaches</h3>
+    <div class="grid-3">
+      <div class="card">
+        <span class="tag tag-rose">GAP 1</span>
+        <h3>Split by platform</h3>
+        <p>Tools such as Falco target Linux and Sysmon targets Windows, so detection logic is written twice.</p>
+      </div>
+      <div class="card">
+        <span class="tag tag-amber">GAP 2</span>
+        <h3>Sensing without response</h3>
+        <p>Sysmon records events only. Detection and response need other tools, and careless auto-response can break a host.</p>
+      </div>
+      <div class="card">
+        <span class="tag">GAP 3</span>
+        <h3>Heavy or closed</h3>
+        <p>Platforms like Wazuh need a central server, and commercial EDR is closed, so it cannot be inspected or tuned.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6 -->
+  <section class="slide" data-title="Proposed Solution and Architecture">
+    <div class="slide-header">
+      <h2 class="slide-title">Proposed Solution and Architecture</h2>
+      <span class="slide-num">06 / 18</span>
+    </div>
+    <p class="lead">Thin platform sensors feed one shared Rust core that builds the process tree, detects attacks and decides on a response.</p>
+    <div class="arch-grid">
+      <div class="arch-col">
+        <div class="card">
+          <span class="tag">LINUX</span>
+          <h3>Linux sensors</h3>
+          <p>eBPF programs (Aya) &rarr; ring buffer to user space</p>
+        </div>
+        <div class="card">
+          <span class="tag tag-amber">WINDOWS</span>
+          <h3>Windows sensors</h3>
+          <p>ETW providers: process, network, file, registry</p>
+        </div>
+      </div>
+      <div class="arch-col">
+        <div class="card">
+          <span class="tag">NORMALIZE</span>
+          <h3>Platform adapters</h3>
+          <p>Validate raw data and convert it into one common <code>Event</code> type</p>
+        </div>
+      </div>
+      <div class="arch-core">
+        <div class="arch-core-title">SHARED RUST CORE (80%+ of code)</div>
+        <div class="card">
+          <h3>Process tree</h3>
+          <p>(pid, start time) keys, enrichment</p>
+        </div>
+        <div class="card">
+          <h3>Detection engine</h3>
+          <p>YAML rules, scoring, MITRE ATT&amp;CK IDs</p>
+        </div>
+        <div class="card">
+          <h3>Response dispatcher</h3>
+          <p>modes, guardrails, dry-run</p>
+        </div>
+      </div>
+      <div class="arch-col">
+        <div class="card">
+          <span class="tag tag-rose">ACTIONS</span>
+          <h3>Responders</h3>
+          <p>kill, quarantine, isolate (per OS)</p>
+        </div>
+        <div class="card">
+          <span class="tag tag-green">OBSERVABILITY</span>
+          <h3>Storage + API</h3>
+          <p>SQLite, REST, live dashboard</p>
+        </div>
+      </div>
+    </div>
+    <div class="banner-note">
+      <strong>Safe by design:</strong> monitor mode by default, protected-process list, circuit breaker and dry-run. Validated with Atomic Red Team in isolated lab VMs, compared with Falco (Linux) and Sysmon + Sigma (Windows).
+    </div>
+  </section>
+
+  <!-- SLIDE 7 -->
+  <section class="slide" data-title="Scope of the Project">
+    <div class="slide-header">
+      <h2 class="slide-title">Scope of the Project</h2>
+      <span class="slide-num">07 / 18</span>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <span class="tag tag-green">IN SCOPE</span>
+        <h3>Included in v0.1.0</h3>
+        <ul>
+          <li>Ubuntu 22.04/24.04 (kernel 5.15+) and Windows 10/11 in lab VMs</li>
+          <li>eBPF (Aya) and ETW sensors, with no kernel driver</li>
+          <li>Shared core: process tree, YAML rules, scoring</li>
+          <li>12+ Linux and 8+ Windows detections mapped to MITRE ATT&amp;CK</li>
+          <li>Guarded response, SQLite storage, REST API, dashboard</li>
+          <li>Evaluation with Atomic Red Team against Falco and Sysmon + Sigma</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag tag-rose">OUT OF SCOPE</span>
+        <h3>Explicitly Excluded</h3>
+        <ul>
+          <li>Replacing Falco, Wazuh or a commercial EDR</li>
+          <li>A Windows kernel driver</li>
+          <li>macOS support</li>
+          <li>Defence against kernel-level rootkits</li>
+          <li>Machine learning and large-scale fleet management (future work)</li>
+          <li>Attack testing outside VMs we own, on isolated networks</li>
+        </ul>
+      </div>
+    </div>
+    <div class="banner-note">
+      <strong>Plan:</strong> 16 weeks. Linux first (weeks 1-9), Windows (10-13), testing, documentation and release (14-16).
+    </div>
+  </section>
+
+  <!-- SLIDE 8 -->
+  <section class="slide" data-title="Literature Survey">
+    <div class="slide-header">
+      <h2 class="slide-title">Literature Survey</h2>
+      <span class="slide-num">08 / 18</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>S.No</th><th>Author</th><th>Year</th><th>Title of the Paper</th><th>Journal / Conference</th><th>Methodology / Algorithm Used</th><th>Key Findings / Contribution</th><th>Research Gap / Limitations</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>Sysdig; CNCF community</td><td>2016</td><td>Falco: Cloud-Native Runtime Security</td><td>CNCF project documentation</td><td>Kernel events checked against YAML rules</td><td>Large community rule set; real-time alerts on suspicious runtime behaviour</td><td>Linux and container focus; response needs companion tools</td></tr>
+          <tr><td>2</td><td>Isovalent (Cilium)</td><td>2022</td><td>Tetragon: eBPF-based Security Observability and Runtime Enforcement</td><td>Cilium project documentation</td><td>eBPF observability with in-kernel policy enforcement</td><td>Low-overhead process, network and file visibility, with enforcement in the kernel</td><td>Kubernetes-centred; Linux only</td></tr>
+          <tr><td>3</td><td>Microsoft Sysinternals; SigmaHQ</td><td>2014 (Sysmon)</td><td>Sysmon and Sigma: Windows event logging and generic detection rules</td><td>Sysinternals and SigmaHQ documentation</td><td>Sysmon logs events; Sigma rules run in other tools</td><td>Detailed Windows process, network, file and registry telemetry</td><td>Sensor only; Windows only; detection and response are separate</td></tr>
+          <tr><td>4</td><td>Strom et al.</td><td>2018</td><td>MITRE ATT&amp;CK: Design and Philosophy</td><td>MITRE technical report</td><td>Knowledge base of attacker tactics and techniques</td><td>Common technique IDs used to label and compare detections</td><td>A taxonomy, not a detector; used here to label every rule</td></tr>
+          <tr><td>5</td><td>Milajerdi et al.</td><td>2019</td><td>HOLMES: Real-Time APT Detection through Correlation of Suspicious Information Flows</td><td>IEEE Symposium on Security and Privacy</td><td>Maps audit events to attack stages and correlates suspicious information flows</td><td>Detects multi-stage APT campaigns in real time with few false alarms</td><td>Research prototype; not a lightweight cross-platform agent with response</td></tr>
+          <tr><td>6</td><td>Vieira et al.</td><td>2020</td><td>Fast Packet Processing with eBPF and XDP: Concepts, Code, Challenges, and Applications</td><td>ACM Computing Surveys</td><td>Survey of eBPF and XDP concepts, code and applications</td><td>Explains how eBPF and XDP run safe, fast code in the kernel</td><td>Centred on packet processing; this project applies eBPF to endpoint security</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="banner-note">
+      <strong>Gap addressed:</strong> one behavior-based core for both operating systems, with guarded response and measured results.
+    </div>
+  </section>
+
+  <!-- SLIDE 9 -->
+  <section class="slide" data-title="Draft Paper for Conference">
+    <div class="slide-header">
+      <h2 class="slide-title">Draft Paper for Conference</h2>
+      <span class="slide-num">09 / 18</span>
+    </div>
+    <div class="grid-2" style="grid-template-columns: 1.6fr 1fr;">
+      <div class="card">
+        <span class="tag">ABSTRACT</span>
+        <h3>Lightweight Cross-Platform Endpoint Detection and Response Using eBPF and ETW with a Shared Rust Core</h3>
+        <p>Endpoint attacks are usually detected with separate tools on each operating system, so detection logic is written twice and response is left to other products. This paper presents a lightweight EDR agent for Linux and Windows. eBPF programs (Linux) and ETW providers (Windows) feed one Rust core that rebuilds the process tree, applies YAML rules and scoring mapped to MITRE ATT&amp;CK, and performs guarded response. We evaluate detection rate, false positives, overhead and response time with Atomic Red Team, and compare against Falco and Sysmon with Sigma.</p>
+      </div>
+      <div class="card">
+        <span class="tag tag-amber">PAPER OUTLINE</span>
+        <h3>Structure</h3>
+        <ul>
+          <li>1. Introduction</li>
+          <li>2. Related work</li>
+          <li>3. System design</li>
+          <li>4. Detection and response</li>
+          <li>5. Evaluation</li>
+          <li>6. Limitations and conclusion</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10 -->
+  <section class="slide" data-title="Requirement Analysis">
+    <div class="slide-header">
+      <h2 class="slide-title">Requirement Analysis</h2>
+      <span class="slide-num">10 / 18</span>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <span class="tag tag-rose">EXISTING SYSTEM</span>
+        <h3>Limitations</h3>
+        <ul>
+          <li>Detection logic is written twice: Falco on Linux, Sysmon + Sigma on Windows</li>
+          <li>Sysmon only records events; detection and response need other tools</li>
+          <li>Wazuh needs a central server; commercial EDR is closed and costly</li>
+          <li>Careless automatic response can kill legitimate processes</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag tag-green">PROPOSED SYSTEM</span>
+        <h3>Capabilities</h3>
+        <ul>
+          <li>One shared Rust core: process tree, YAML rules and scoring (80%+ shared code)</li>
+          <li>eBPF (Linux) and ETW (Windows) sensors behind one common Event type</li>
+          <li>Guarded response: monitor mode, protected list, circuit breaker, dry-run</li>
+          <li>12+ Linux and 8+ Windows detections mapped to MITRE ATT&amp;CK</li>
+        </ul>
+      </div>
+    </div>
+    <div class="banner-note">
+      <strong>Software:</strong> Rust, Aya (eBPF), ferrisetw (ETW), Tokio, SQLite, axum; Atomic Red Team, Falco, Sysmon + Sigma<br>
+      <strong>Lab:</strong> Ubuntu 22.04/24.04 (kernel 5.15+, BTF) and Windows 10/11 VMs, 4 vCPU and 8 GB RAM each, isolated host-only network<br>
+      <strong>Targets:</strong> under 5% CPU, under 0.1% event loss, under 1 s to kill a reverse shell
+    </div>
+  </section>
+
+  <!-- SLIDE 11 -->
+  <section class="slide" data-title="Feasibility Study">
+    <div class="slide-header">
+      <h2 class="slide-title">Feasibility Study</h2>
+      <span class="slide-num">11 / 18</span>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <span class="tag">TECHNICAL</span>
+        <h3>Proven Stack</h3>
+        <ul>
+          <li>Rust + Aya for eBPF and ferrisetw for ETW are open source and documented</li>
+          <li>ETW needs no kernel driver, so no signing or blue-screen risk</li>
+          <li>Linux is finished first; decision gate at week 9</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag tag-green">ECONOMIC</span>
+        <h3>Zero Licensing Cost</h3>
+        <ul>
+          <li>All tools are free: Rust, Aya, Falco, Sysmon, Atomic Red Team</li>
+          <li>Windows evaluation images are free for lab use</li>
+          <li>Needs only a host that runs two 8 GB VMs</li>
+          <li>TNSCST funding applied for project support</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag tag-amber">OPERATIONAL</span>
+        <h3>Safe Deployment</h3>
+        <ul>
+          <li>Runs as a systemd unit and a Windows service</li>
+          <li>Monitor mode by default; response is opt-in</li>
+          <li>Usable by learners and small teams without a central server</li>
+        </ul>
+      </div>
+    </div>
+    <div class="banner-note">
+      <strong>Schedule feasibility:</strong> 16 weeks at 10 to 15 hours per week. If behind, cut Linux detections from 14 to 10, then dashboard polish, then Windows quarantine; Windows detections never below 6. Testing and documentation are never cut.
+    </div>
+  </section>
+
+  <!-- SLIDE 12 -->
+  <section class="slide" data-title="SDG Goals Supporting the Project">
+    <div class="slide-header">
+      <h2 class="slide-title">SDG Goals Supporting the Project</h2>
+      <span class="slide-num">12 / 18</span>
+    </div>
+    <p class="lead">Open-source endpoint security contributes to these UN Sustainable Development Goals.</p>
+    <div class="grid-2">
+      <div class="card">
+        <span class="tag">SDG 9</span>
+        <h3>Industry, Innovation and Infrastructure</h3>
+        <p>Strengthens resilient digital infrastructure with a lightweight, open security tool.</p>
+      </div>
+      <div class="card">
+        <span class="tag tag-amber">SDG 16</span>
+        <h3>Peace, Justice and Strong Institutions</h3>
+        <p>Helps protect institutional systems and data from attack and misuse.</p>
+      </div>
+      <div class="card">
+        <span class="tag tag-green">SDG 4</span>
+        <h3>Quality Education</h3>
+        <p>A small, readable codebase that students can study to learn OS internals and detection engineering.</p>
+      </div>
+      <div class="card">
+        <span class="tag">SDG 17</span>
+        <h3>Partnerships for the Goals</h3>
+        <p>Released as open source (v0.1.0) with documented rules, results and limits for others to reuse.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13 -->
+  <section class="slide" data-title="Subjects Learnt that Support the Project">
+    <div class="slide-header">
+      <h2 class="slide-title">Subjects Learnt that Support the Project</h2>
+      <span class="slide-num">13 / 18</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Subject</th><th>How it supports the project</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Operating Systems</strong></td><td>Processes, syscalls, credentials and tokens; eBPF and ETW sensors; process tree</td></tr>
+          <tr><td><strong>Computer Networks</strong></td><td>TCP connect events, reverse-shell detection, firewall isolation (nftables, Windows Firewall)</td></tr>
+          <tr><td><strong>Cryptography and Network Security</strong></td><td>ATT&amp;CK techniques, persistence and privilege escalation, SHA-256 hashing of evidence</td></tr>
+          <tr><td><strong>Data Structures and Algorithms</strong></td><td>Process tree, sequence matching, time-window buffers</td></tr>
+          <tr><td><strong>Database Management Systems</strong></td><td>SQLite schema for alerts, responses and context events</td></tr>
+          <tr><td><strong>Software Engineering</strong></td><td>Modular crates and traits, unit tests, replay fixtures, CI</td></tr>
+          <tr><td><strong>Web Technologies</strong></td><td>axum REST API and live alert dashboard</td></tr>
+          <tr><td><strong>Programming (Rust, C)</strong></td><td>Rust ownership and async (Tokio); reading C kernel structures</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SLIDE 14 -->
+  <section class="slide" data-title="Design: Use Case Diagram">
+    <div class="slide-header">
+      <h2 class="slide-title">Design: Use Case Diagram</h2>
+      <span class="slide-num">14 / 18</span>
+    </div>
+    <div class="grid-3" style="grid-template-columns: 0.9fr 2fr 0.9fr; align-items: center;">
+      <div class="card" style="text-align: center;">
+        <span class="tag" style="margin: 0 auto;">ACTOR</span>
+        <h3>Security analyst / admin</h3>
+        <p>Monitors alerts, inspects process tree, approves/undoes responses, configures rules.</p>
+      </div>
+      <div class="arch-core">
+        <div class="arch-core-title">EDR Agent (Linux + Windows)</div>
+        <div class="grid-2">
+          <div class="card"><h3>View live alerts</h3></div>
+          <div class="card"><h3>Capture OS events (eBPF / ETW)</h3></div>
+          <div class="card"><h3>View process tree</h3></div>
+          <div class="card"><h3>Build process tree</h3></div>
+          <div class="card"><h3>Approve / undo response</h3></div>
+          <div class="card"><h3>Detect with rules and scoring</h3></div>
+          <div class="card"><h3>Configure rules and mode</h3></div>
+          <div class="card"><h3>Respond: kill, quarantine, isolate</h3></div>
+        </div>
+      </div>
+      <div class="card" style="text-align: center;">
+        <span class="tag tag-rose" style="margin: 0 auto;">ACTOR</span>
+        <h3>Simulated attacker (lab VM)</h3>
+        <p>Triggers Atomic Red Team techniques on isolated Linux and Windows VMs.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 15 -->
+  <section class="slide" data-title="Design: Class Diagram and Event Flow">
+    <div class="slide-header">
+      <h2 class="slide-title">Design: Class Diagram and Event Flow</h2>
+      <span class="slide-num">15 / 18</span>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <span class="tag">&laquo;trait&raquo; Sensor</span>
+        <p><code>run(tx, shutdown)</code><br><code>stats() -&gt; SensorStats</code></p>
+        <div class="grid-2" style="margin-top: 6px;">
+          <div class="card"><h3>LinuxSensor</h3><p>eBPF ring buffer reader</p></div>
+          <div class="card"><h3>WindowsSensor</h3><p>ETW session callbacks</p></div>
+        </div>
+        <p style="margin-top: 4px;"><strong>Platform crates:</strong> <code>edr-sensor-linux</code>, <code>edr-sensor-windows</code></p>
+      </div>
+      <div class="card">
+        <span class="tag tag-amber">&laquo;enum&raquo; Event</span>
+        <p><code>ProcessStart, ProcessExit, NetConnect, FileOp, RegistryOp, PrivChange</code></p>
+        <div class="card" style="margin-top: 6px;">
+          <h3>ProcessTree</h3>
+          <p><code>key: (pid, start_time)</code><br><code>ancestors(), lineage_string()</code></p>
+        </div>
+        <div class="card">
+          <h3>DetectionEngine</h3>
+          <p><code>rules: Vec&lt;Rule&gt; (YAML)</code><br><code>evaluate(Event) -&gt; Alerts</code></p>
+        </div>
+      </div>
+      <div class="card">
+        <span class="tag tag-rose">&laquo;trait&raquo; Responder</span>
+        <p><code>collect_evidence()</code><br><code>kill() / quarantine()</code><br><code>isolate() / undo_isolation()</code></p>
+        <div class="grid-2" style="margin-top: 6px;">
+          <div class="card"><h3>LinuxResponder</h3><p>SIGKILL, nftables</p></div>
+          <div class="card"><h3>WinResponder</h3><p>TerminateProcess, FW</p></div>
+        </div>
+        <p style="margin-top: 4px;"><strong>Platform crates:</strong> <code>edr-respond-linux</code>, <code>edr-respond-windows</code></p>
+      </div>
+    </div>
+    <div class="banner-note">
+      <strong>Event flow:</strong> Sensor &rarr; Adapter &rarr; Process tree &rarr; Detection engine &rarr; Response dispatcher &rarr; SQLite / API / Dashboard
+    </div>
+  </section>
+
+  <!-- SLIDE 16 -->
+  <section class="slide" data-title="Design: Sequence Diagram">
+    <div class="slide-header">
+      <h2 class="slide-title">Design: Sequence Diagram</h2>
+      <span class="slide-num">16 / 18</span>
+    </div>
+    <div class="seq-table">
+      <div class="seq-actor">Sensor</div>
+      <div class="seq-actor">Platform adapter</div>
+      <div class="seq-actor">Process tree</div>
+      <div class="seq-actor">Detection engine</div>
+      <div class="seq-actor">Response dispatcher</div>
+      <div class="seq-actor">Storage + dashboard</div>
+    </div>
+    <div class="seq-steps">
+      <div class="seq-msg"><span class="tag">1</span><strong>Sensor &rarr; Platform adapter:</strong> Raw OS event</div>
+      <div class="seq-msg"><span class="tag">2</span><strong>Platform adapter &rarr; Process tree:</strong> Common Event</div>
+      <div class="seq-msg"><span class="tag">3</span><strong>Process tree &rarr; Detection engine:</strong> Event + lineage</div>
+      <div class="seq-msg"><span class="tag tag-amber">4</span><strong>Detection engine &rarr; Response dispatcher:</strong> Alert + score</div>
+      <div class="seq-msg"><span class="tag tag-rose">5</span><strong>Response dispatcher &rarr; Storage + dashboard:</strong> Log alert + action</div>
+      <div class="seq-msg dashed"><span class="tag tag-green">6</span><strong>Storage + dashboard &rarr; Response dispatcher:</strong> Approve / undo (analyst action)</div>
+    </div>
+    <div class="banner-note">
+      Read top to bottom: one OS event travels from the sensor to the dashboard. The analyst can approve or undo a response (dashed arrow).
+    </div>
+  </section>
+
+  <!-- SLIDE 17 -->
+  <section class="slide" data-title="Methodology">
+    <div class="slide-header">
+      <h2 class="slide-title">Methodology</h2>
+      <span class="slide-num">17 / 18</span>
+    </div>
+    <div class="grid-4">
+      <div class="card">
+        <div class="num-badge">1</div>
+        <h3>Design the core</h3>
+        <span class="tag">Before coding</span>
+        <p>Fix the common Event type, YAML rule format and safety guardrails.</p>
+      </div>
+      <div class="card">
+        <div class="num-badge">2</div>
+        <h3>Build on Linux</h3>
+        <span class="tag">Weeks 1-9</span>
+        <p>eBPF sensors, process tree, rules and response. Decision gate at week 9.</p>
+      </div>
+      <div class="card">
+        <div class="num-badge">3</div>
+        <h3>Port to Windows</h3>
+        <span class="tag tag-amber">Weeks 10-13</span>
+        <p>ETW sensors and responders reuse the same shared Rust core.</p>
+      </div>
+      <div class="card">
+        <div class="num-badge">4</div>
+        <h3>Test, document, release</h3>
+        <span class="tag tag-green">Weeks 14-16</span>
+        <p>Atomic Red Team in lab VMs, compare with Falco and Sysmon + Sigma, release v0.1.0.</p>
+      </div>
+    </div>
+    <div class="banner-note">
+      <strong>Incremental approach:</strong> Linux first, then Windows, then testing. If the schedule slips, cut Linux detections from 14 to 10, then dashboard polish, then Windows quarantine. Windows detections never go below 6; testing and documentation are never cut.
+    </div>
+  </section>
+
+  <!-- SLIDE 18 -->
+  <section class="slide" data-title="Modules">
+    <div class="slide-header">
+      <h2 class="slide-title">Modules</h2>
+      <span class="slide-num">18 / 18</span>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <span class="tag">1 &middot; PER PLATFORM</span>
+        <h3>Sensors</h3>
+        <p>eBPF programs (Linux) and ETW providers (Windows) capture process, network, file, registry and privilege events.</p>
+      </div>
+      <div class="card">
+        <span class="tag">2 &middot; PER PLATFORM</span>
+        <h3>Platform adapters</h3>
+        <p>Validate raw data and convert it into one common Event type for the core.</p>
+      </div>
+      <div class="card">
+        <span class="tag tag-green">3 &middot; SHARED CORE</span>
+        <h3>Process tree</h3>
+        <p>Tracks parent and child processes with (pid, start time) keys, so attack lineage is visible.</p>
+      </div>
+      <div class="card">
+        <span class="tag tag-green">4 &middot; SHARED CORE</span>
+        <h3>Detection engine</h3>
+        <p>Applies YAML rules and scoring. Every rule carries a MITRE ATT&amp;CK ID.</p>
+      </div>
+      <div class="card">
+        <span class="tag tag-amber">5 &middot; CORE + PER-OS ACTIONS</span>
+        <h3>Response dispatcher</h3>
+        <p>Chooses kill, quarantine or isolate using modes, protected list, circuit breaker and dry-run.</p>
+      </div>
+      <div class="card">
+        <span class="tag tag-green">6 &middot; SHARED CORE</span>
+        <h3>Storage, API and dashboard</h3>
+        <p>SQLite stores alerts. An axum REST API and live dashboard let analysts view, approve or undo.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="bottombar">
+  <div class="nav-group">
+    <button class="btn" id="prevBtn">&larr; Prev</button>
+    <span class="counter" id="counter">1 / 18</span>
+    <button class="btn" id="nextBtn">Next &rarr;</button>
+  </div>
+  <span class="hint">Keys: &larr;/&rarr; or Space &bull; G = Grid &bull; T = Theme</span>
+</footer>
+
+<div class="modal" id="gridModal">
+  <div class="modal-inner">
+    <div class="modal-head">
+      <h2 style="color: #fff;">All 18 Slides — EDR Project Review 2</h2>
+      <button class="btn" id="closeGridBtn">Close (Esc)</button>
+    </div>
+    <div class="thumb-grid" id="thumbGrid"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counter = document.getElementById('counter');
+  const progressFill = document.getElementById('progressFill');
+  const gridModal = document.getElementById('gridModal');
+  const thumbGrid = document.getElementById('thumbGrid');
+  let current = 0;
+
+  function showSlide(idx) {
+    current = (idx + slides.length) % slides.length;
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    counter.textContent = `${current + 1} / ${slides.length}`;
+    progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+    document.querySelectorAll('.thumb').forEach((t, i) => t.classList.toggle('current', i === current));
+  }
+
+  slides.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'thumb';
+    btn.innerHTML = `<div class="thumb-num">Slide ${i + 1}</div><div class="thumb-title">${s.dataset.title}</div>`;
+    btn.addEventListener('click', () => {
+      showSlide(i);
+      gridModal.classList.remove('open');
+    });
+    thumbGrid.appendChild(btn);
+  });
+
+  document.getElementById('prevBtn').addEventListener('click', () => showSlide(current - 1));
+  document.getElementById('nextBtn').addEventListener('click', () => showSlide(current + 1));
+  document.getElementById('gridBtn').addEventListener('click', () => gridModal.classList.add('open'));
+  document.getElementById('closeGridBtn').addEventListener('click', () => gridModal.classList.remove('open'));
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { gridModal.classList.remove('open'); return; }
+    if (gridModal.classList.contains('open')) return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); showSlide(current + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); showSlide(current - 1); }
+    else if (e.key === 'Home') showSlide(0);
+    else if (e.key === 'End') showSlide(slides.length - 1);
+    else if (e.key.toLowerCase() === 'g') gridModal.classList.toggle('open');
+    else if (e.key.toLowerCase() === 't') document.getElementById('themeBtn').click();
+  });
+
+  let touchStartX = 0;
+  document.getElementById('stage').addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+  document.getElementById('stage').addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].screenX - touchStartX;
+    if (Math.abs(dx) > 50) showSlide(dx < 0 ? current + 1 : current - 1);
+  }, { passive: true });
+
+  showSlide(0);
+})();
+</script>
+</body>
+</html>
